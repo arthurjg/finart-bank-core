@@ -1,0 +1,20 @@
+# postgres
+spring:
+  datasource:
+    url: "jdbc:postgresql://${DATABASE_HOST:localhost}:5432/finart-bank-core-db"
+    username: postgres
+    password: postgres
+  jpa:
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        show_sql: false
+        format_sql: false
+        jdbc:
+          lob:
+            non_contextual_creation: true
+
+  # kafka
+  #kafka:
+  #  bootstrap-servers: "${BROKER_HOST:localhost}:9092"

@@ -1,0 +1,18 @@
+# postgres
+spring:
+  datasource:
+    url: ${DATABASE_URL}
+    username: ${DATABASE_USERNAME}
+    password: ${DATABASE_PASSWORD}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:        
+        jdbc:
+          lob:
+            non_contextual_creation: true
+
+  # kafka
+  #kafka:
+  #  bootstrap-servers: "${BROKER_HOST:localhost}:9092"

@@ -1,0 +1,23 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: "@project.name@"
+  profiles:
+    active: dev
+  #kafka:
+  #  consumer:
+  #    group-id: os-service-group
+  #    auto-offset-reset: earliest
+  #  producer:
+  #    key-serializer: org.apache.kafka.common.serialization.StringSerializer
+  #    value-serializer: org.apache.kafka.common.serialization.StringSerializer
+
+# project
+info:
+  app:
+    name: "@project.name@"
+    description: "@project.description@"
+    version: "@project.version@"
+    encoding: "@project.build.sourceEncoding@"
