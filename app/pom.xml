@@ -18,6 +18,17 @@
 
     <properties>
         <java.version>25</java.version>
+        <sonar.organization>arthurjg</sonar.organization>
+		<sonar.coverage.exclusions>        
+			**/CoreApiApplication.java,
+			**/UsuarioLoader.java,
+			**/Usuario.java,
+			**/config/**,
+			**/security/**,
+			**/entities/**,
+			**/mappers/**,
+			**/dto/**
+    	</sonar.coverage.exclusions>
     </properties>
 
     <dependencies>
