@@ -1,0 +1,169 @@
+# This workflow will build a Java project with Maven, and cache/restore any dependencies to improve the workflow execution time
+# For more information see: https://docs.github.com/en/actions/automating-builds-and-tests/building-and-testing-java-with-maven
+
+# This workflow uses actions that are not certified by GitHub.
+# They are provided by a third-party and are governed by
+# separate terms of service, privacy policy, and support
+# documentation.
+
+name: Java CI/CD with Maven - Prod
+
+on:  
+  push:
+    branches:
+      - main
+  pull_request:
+    types: [ opened, synchronize, reopened ]
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+env:
+  APP_NAME: finart-bank-core-api
+  AWS_REGION: us-east-1                   
+  ECR_REPOSITORY: finart-bank/finart-bank-core-api
+  EKS_CLUSTER_NAME: finart-bank-eks
+  SONAR_ORG: arthurjg
+  SONAR_PROJECT: finart-bank-core-api
+  TERRAFORM_WORKING_DIR: infra
+  AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+  AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+
+jobs:
+
+  build:
+    name: Build and Analyze
+
+    runs-on: ubuntu-latest
+
+    steps:    
+    
+    - name: Checkout source code
+      uses: actions/checkout@v4
+      with:
+          ref: main
+          fetch-depth: 0
+
+    - name: Set up JDK 25
+      uses: actions/setup-java@v4
+      with:
+        java-version: '25'
+        distribution: 'temurin'
+        cache: maven
+
+    - name: Build with Maven
+      run: mvn -B package --file app/pom.xml        
+
+    - name: Cache SonarQube packages
+      uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+      with:
+        path: ~/.sonar/cache
+        key: ${{ runner.os }}-sonar
+        restore-keys: ${{ runner.os }}-sonar
+    - name: Cache Maven packages
+      uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+      with:
+        path: ~/.m2
+        key: ${{ runner.os }}-m2-${{ hashFiles('**/pom.xml') }}
+        restore-keys: ${{ runner.os }}-m2
+    
+    - name: Build and Analyze with SonarQube
+      env:
+        SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+      run: mvn -B verify --file app/pom.xml org.sonarsource.scanner.maven:sonar-maven-plugin:sonar -Dsonar.projectKey=${{ env.SONAR_ORG }}_${{ env.SONAR_PROJECT }}
+
+    - uses: actions/checkout@v4    
+    - name: Build the Docker image
+      run: |
+        mvn -B package --file app/pom.xml
+        docker build . --file Dockerfile --build-arg ENV=prod --tag ${{ env.APP_NAME }}:$(date +%s)
+
+    - name: Configure AWS credentials
+      uses: aws-actions/configure-aws-credentials@v1
+      with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+            
+    - uses: aws-actions/amazon-ecr-login@v2
+      id: login-ecr
+    
+    - name: Build and Push docker image to Amazon ECR
+      run: |
+        docker build -t ${{ steps.login-ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:latest .
+        docker push -a ${{ steps.login-ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}
+
+
+  terraform:
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        shell: bash
+        working-directory: ${{ env.TERRAFORM_WORKING_DIR }}
+
+    steps:
+        # Checkout the repository to the GitHub Actions runner
+      - name: Checkout
+        uses: actions/checkout@v4
+
+        # Install the latest version of Terraform CLI and configure the Terraform CLI configuration file with a Terraform Cloud user API token
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v1
+        with:
+          cli_config_credentials_token: ${{ secrets.TF_API_TOKEN }}
+
+      # Initialize a new or existing Terraform working directory by creating initial files, loading any remote state, downloading modules, etc.
+      - name: Terraform Init
+        run: terraform init
+
+      # Checks that all Terraform configuration files adhere to a canonical format
+      - name: Terraform Plan/Format
+        run: terraform fmt -check
+        continue-on-error: true
+
+      # Generates an execution plan for Terraform
+      - name: Terraform Apply/Plan
+        run: terraform plan -input=false
+
+  deploy:
+      
+    needs: [build, terraform]
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout source code
+      uses: actions/checkout@v4
+      with:
+          ref: main
+          fetch-depth: 0
+
+    - name: Configure AWS credentials
+      uses: aws-actions/configure-aws-credentials@v1
+      with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+      
+    #- name: Update kubeconfig and deploy to EKS
+    #  run: aws eks update-kubeconfig --name ${{ env.EKS_CLUSTER_NAME }} --region ${{ env.AWS_REGION }}
+
+    - name: Update kubeconfig and deploy to EKS
+      run: echo "Updating kubeconfig and deploying to EKS"
+
+    #- name: Deploy to EKS
+    #  run: |
+    #    kubectl apply -f k8s/configmap.yaml
+    #    kubectl apply -f k8s/secrets.yaml    
+    #    kubectl apply -f k8s/deployment-db.yaml
+    #    kubectl apply -f k8s/service-db.yaml
+    #    kubectl apply -f k8s/deployment-app.yaml
+    #    kubectl apply -f k8s/service-app.yaml
+    #    kubectl apply -f k8s/hpa.yaml
+
+    - name: Deploy to EKS
+      run: echo "Deploing to EKS"
+        
+          
