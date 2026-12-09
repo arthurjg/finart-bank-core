@@ -1,0 +1,45 @@
+version: '3.8'
+name: finart-bank-core-app-dev
+
+networks:
+  local:
+
+services:
+  
+  db-finart-bank-core-postgres:
+    image: postgres:15-alpine
+    container_name: db-finart-bank-core-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: finart-bank-core-db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d finart-bank-core-db || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+    networks:
+      - local
+      
+  finart-bank-core-api:
+    image: finart-bank-core-api:0.0.1
+    container_name: finart-bank-core-api
+    restart: unless-stopped
+    ports:
+      - "8081:8081"    
+    depends_on:
+      - db-finart-bank-core-postgres     
+    networks:
+      - local
+    environment:
+      - ENV=dev
+
+volumes:
+  postgres_data:
+    name: finart-bank-core-postgres_data
