@@ -1,17 +1,90 @@
-# Core Banking – Spring Boot
+# Finart Bank Core API 
 
-API REST de backend com clientes, contas e movimentações, usando Spring Boot 3, JPA/Hibernate e H2 (em memória).
+microserviço/API de core banking com gestão de clientes e contas
 
-## Requisitos
-- Java 17+
-- Maven 3.9+
+![Java](https://img.shields.io/badge/Java-25-orange)
+![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.2.0-brightgreen)
+![Maven](https://img.shields.io/badge/Maven-3.10.2-blue)
+![Docker](https://img.shields.io/badge/Docker-Enabled-blue)
 
-## Executar
+## Como Executar localmente
+
+### Pré-requisitos / Ferramentas
+
+- **Java 25** ou superior
+- **Maven 3.10.2**
+- **Git**
+- **Docker** e **Docker Compose**
+- **Kubernetes**
+
+
+### 1.1. Preparação do Ambiente
+
+* Clone e build do repositório:
 ```bash
-mvn spring-boot:run
+git clone https://github.com/arthurjg/finart-bank-core.git
+
+cd finart-bank-core
+cd app
+mvn package
+docker build --build-arg ENV=dev -t finart-bank-core:0.0.1 .
 ```
-- Swagger UI: http://localhost:8080/swagger-ui.html
-- Console H2: http://localhost:8080/h2-console (JDBC URL `jdbc:h2:mem:corebanking`, user `sa`, senha vazia)
+
+### 1.2.1 Subir do Ambiente Via Docker/Docker-compose
+
+* Execute o Docker Compose
+```bash
+cd ..
+docker-compose up -d
+```
+
+### 1.3. Utilizar aplicação
+
+### 1.3.1 Acessar Swagger
+
+http://localhost:8081/swagger-ui/index.html#/
+
+### 1.3.2 Autenticar
+
+* aceesar o endpoint de autenticação - "autenticação controller - post"
+
+* usuario: fgarage
+
+* senha: 123456
+
+* copiar o conteúdo do campo access_key
+
+* utilizar no botão campo "authorize"
+
+### 1.3.2 Utilizar funcionalidades
+
+* criar: Cliente, Veículo, Servico, PeçasInsumos
+
+* criar: Ordem Servico
+
+* adicionar Servicos e peçasInsumos à Ordem de Servico e visualizar Orçamento
+
+* aprovar Ordem de Serviço
+
+## Notas da versão
+
+### Nota versão 1.4.0 (Fase 4)
+
+#### Objetivos/Entregáveis dessa Fase
+
+- Refatoração/Separação de microserviços em: gestão OS, Billing e Execução OS;
+- Refatoração/implementação de comunicação síncrona/assincrona e padrão SAGA;
+- Implementação de testes unitários, BDD, cobertura de 80% e validação de qualidade com SonarQube;
+- Pipelines/CI/CD com build, testes, qualidade com Sonar e deploy em Kubernetes  
+
+## Detalhes/Entregáveis dessa Fase/Versão
+
+### Documentação da API - Swagger
+
+#### URL (Online)
+
+http://localhost:8082/swagger-ui/index.html#/
+
 
 ## Testes
 ```bash
